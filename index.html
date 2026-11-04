@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Đặt bàn · Vintage Culture Saigon</title>
+<style>
+  html,body{margin:0;min-height:100vh;background:#ebe8dd;color:#231f20;font-family:'Josefin Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+  .w{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;box-sizing:border-box;text-align:center}
+  .disc{width:72px;height:72px;border-radius:50%;background:repeating-radial-gradient(circle,#231f20 0 2px,#2f2a2b 2px 4px);display:grid;place-items:center;animation:s 1.6s linear infinite}
+  .disc span{width:26px;height:26px;border-radius:50%;background:#ae2720}
+  h1{font-size:15px;letter-spacing:.2em;text-transform:uppercase;margin:0}
+  p{margin:0;font-size:14px;color:#5b5456}
+  a{color:#ae2720;font-weight:700}
+  .err .disc{animation:none}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="disc"><span></span></div>
+  <h1>Vintage Culture Saigon</h1>
+  <p id="msg">Đang tải trang đặt bàn…</p>
+</div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbzUs18dnX_PqSd8oGoOU3XAl17QsTkeatilnKXL-RnT9FfNYcylNv3G1f7PXLoOzKjR/exec';
+  var web = location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/$/, '');
+  var q = new URLSearchParams(location.search);
+  var url = API + '?api=page&web=' + encodeURIComponent(web);
+  if (q.get('huy')) url += '&huy=' + encodeURIComponent(q.get('huy'));
+  if (q.get('ngay')) url += '&ngay=' + encodeURIComponent(q.get('ngay'));
+  function loi() {
+    document.getElementById('w').className = 'w err';
+    document.getElementById('msg').innerHTML = 'Chưa tải được trang đặt bàn. Bạn thử lại sau ít phút, hoặc gọi hotline <a href="tel:0364774797">0364 774 797</a> để VC giữ chỗ nhé.<br><br>Could not load the booking page. Please try again, or call <a href="tel:0364774797">+84 364 774 797</a>.';
+  }
+  fetch(url).then(function (r) { return r.text(); }).then(function (h) {
+    if (!/<html/i.test(h)) return loi();
+    document.open(); document.write(h); document.close();
+  }).catch(loi);
+})();
+</script>
+</body>
+</html>
