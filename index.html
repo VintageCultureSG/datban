@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Đặt bàn · Vintage Culture Saigon</title>
-<style>
+<style id="cho">
   html,body{margin:0;min-height:100vh;background:#ebe8dd;color:#231f20;font-family:'Josefin Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
   .w{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;box-sizing:border-box;text-align:center}
   .disc{width:72px;height:72px;border-radius:50%;background:repeating-radial-gradient(circle,#231f20 0 2px,#2f2a2b 2px 4px);display:grid;place-items:center;animation:s 1.6s linear infinite}
@@ -23,20 +23,55 @@
   <p id="msg">Đang tải trang đặt bàn…</p>
 </div>
 <script>
+// Trang chờ: tải giao diện đặt bàn từ Apps Script rồi dựng vào trang này.
+// KHÔNG dùng document.write: trình duyệt trong Instagram trên iPhone bỏ qua định dạng (thẻ <style>)
+// khi trang bị ghi đè bằng document.open/write/close. Thay vào đó tách HTML bằng DOMParser,
+// gắn từng thẻ của <head> và <body> vào trang hiện tại, rồi tạo lại các thẻ <script> theo đúng thứ tự để chúng chạy.
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbzUs18dnX_PqSd8oGoOU3XAl17QsTkeatilnKXL-RnT9FfNYcylNv3G1f7PXLoOzKjR/exec';
   var web = location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/$/, '');
   var q = new URLSearchParams(location.search);
-  var url = API + '?api=page&web=' + encodeURIComponent(web);
-  if (q.get('huy')) url += '&huy=' + encodeURIComponent(q.get('huy'));
-  if (q.get('ngay')) url += '&ngay=' + encodeURIComponent(q.get('ngay'));
+  var u = API + '?api=page&web=' + encodeURIComponent(web);
+  if (q.get('huy')) u += '&huy=' + encodeURIComponent(q.get('huy'));
+  if (q.get('ngay')) u += '&ngay=' + encodeURIComponent(q.get('ngay'));
   function loi() {
-    document.getElementById('w').className = 'w err';
-    document.getElementById('msg').innerHTML = 'Chưa tải được trang đặt bàn. Bạn thử lại sau ít phút, hoặc gọi hotline <a href="tel:0364774797">0364 774 797</a> để VC giữ chỗ nhé.<br><br>Could not load the booking page. Please try again, or call <a href="tel:0364774797">+84 364 774 797</a>.';
+    var w = document.getElementById('w'), msg = document.getElementById('msg');
+    if (!w || !msg) return;
+    w.className = 'w err';
+    msg.innerHTML = 'Chưa tải được trang đặt bàn. Bạn thử lại sau ít phút, hoặc gọi hotline <a href="tel:0364774797">0364 774 797</a> để VC giữ chỗ nhé.<br><br>Could not load the booking page. Please try again, or call <a href="tel:0364774797">+84 364 774 797</a>.';
   }
-  fetch(url).then(function (r) { return r.text(); }).then(function (h) {
-    if (!/<html/i.test(h)) return loi();
-    document.open(); document.write(h); document.close();
+  function chepThuocTinh(tu, toi) {
+    for (var i = 0; i < tu.attributes.length; i++) toi.setAttribute(tu.attributes[i].name, tu.attributes[i].value);
+  }
+  function dung(h) {
+    var d = new DOMParser().parseFromString(h, 'text/html');
+    var sc = Array.prototype.slice.call(d.querySelectorAll('script')).map(function (s) {
+      var o = { dau: !!(s.parentNode && s.parentNode.closest && s.parentNode.closest('head')), s: s };
+      s.parentNode.removeChild(s);
+      return o;
+    });
+    if (d.title) document.title = d.title;
+    chepThuocTinh(d.documentElement, document.documentElement);
+    Array.prototype.slice.call(d.head.childNodes).forEach(function (n) {
+      if (n.nodeName === 'TITLE') return;
+      if (n.nodeName === 'META' && n.getAttribute('charset') !== null) return;
+      document.head.appendChild(document.importNode(n, true));
+    });
+    var cho = document.getElementById('cho'); if (cho) cho.parentNode.removeChild(cho);
+    var b = document.body;
+    while (b.firstChild) b.removeChild(b.firstChild);
+    chepThuocTinh(d.body, b);
+    Array.prototype.slice.call(d.body.childNodes).forEach(function (n) { b.appendChild(document.importNode(n, true)); });
+    sc.forEach(function (o) {
+      var n = document.createElement('script');
+      chepThuocTinh(o.s, n);
+      if (!o.s.src) n.text = o.s.textContent;
+      (o.dau ? document.head : b).appendChild(n);
+    });
+  }
+  fetch(u).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+    if (h.indexOf('<html') < 0) throw 0;
+    dung(h);
   }).catch(loi);
 })();
 </script>
